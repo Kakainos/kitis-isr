@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password = $_POST['password'] ?? '';
     $password2 = $_POST['password2'] ?? '';
 
-    if (!preg_match('/^[А-ЯЁ][А-ЯЁа-яё-]+(?:\s+[А-ЯЁ][А-ЯЁа-яё-]+){1,2}$/u', $fio)) {
+    if (!preg_match('/^[А-ЯЁа-яё-]+(?:\s+[А-ЯЁа-яё-]+){1,2}$/u', $fio)) {
         $errors['fio'] = 'Введите ФИО кириллицей: 2–3 слова.';
     }
 
