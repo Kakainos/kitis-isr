@@ -1,15 +1,112 @@
-/* Шаг 09 · минимальные стили (готово). Фокус — на PHP. */
-body { margin: 0; background: #F4F5F7; color: #15171C; font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
-main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+body {
+  margin: 0;
+  background: #f4f5f7;
+  color: #15171c;
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
 h1 { font-size: 26px; }
-h2 { font-size: 19px; margin-top: 28px; }
-form { background: #fff; border: 1px solid #E3E6EB; border-radius: 14px; padding: 18px; }
-label { display: block; font-weight: 600; font-size: 14px; margin-top: 10px; }
-input, select { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 9px 12px; border: 1px solid #C9CED6; border-radius: 9px; font: inherit; }
-button { margin-top: 14px; border: 0; border-radius: 9px; padding: 10px 16px; background: #2D5BE3; color: #fff; font-weight: 700; cursor: pointer; }
-.err { color: #B42318; font-size: 13.5px; min-height: 18px; display: block; }
-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #E3E6EB; border-radius: 12px; overflow: hidden; }
-th, td { padding: 10px 12px; border-bottom: 1px solid #EEF0F3; text-align: left; font-size: 14px; vertical-align: top; }
-thead th { background: #F7F8FA; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: #5B6270; }
-a { color: #2D5BE3; }
-small { color: #5B6270; }
+h2 { margin-top: 28px; font-size: 19px; }
+
+form {
+  padding: 18px;
+  border: 1px solid #e3e6eb;
+  border-radius: 14px;
+  background: #fff;
+}
+
+label {
+  display: block;
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+input, select {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px 12px;
+  border: 1px solid #c9ced6;
+  border-radius: 9px;
+  font: inherit;
+}
+
+button {
+  margin-top: 14px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #2d5be3;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover { background: #244bc2; }
+.err { display: block; min-height: 18px; color: #b42318; font-size: 13.5px; }
+.message { color: #175cd3; }
+.table-wrap { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+th, td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #eef0f3;
+  text-align: left;
+  font-size: 14px;
+  vertical-align: top;
+}
+
+thead th {
+  background: #f7f8fa;
+  color: #5b6270;
+  font-size: 12.5px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+a { color: #2d5be3; }
+small { color: #5b6270; }
+
+.status {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status-new { background: #fff4d6; color: #8a5b00; }
+.status-approved { background: #dcfae6; color: #067647; }
+.status-rejected { background: #fee4e2; color: #b42318; }
+
+.inline-form {
+  display: inline-block;
+  min-width: 160px;
+  margin: 0 6px 6px 0;
+  padding: 8px;
+  border: 1px solid #eef0f3;
+  border-radius: 8px;
+  vertical-align: top;
+}
+
+.inline-form input { margin-top: 0; padding: 7px; font-size: 12px; }
+.inline-form button { margin-top: 6px; padding: 7px 10px; font-size: 12px; }
+
+@media (max-width: 640px) {
+  main { padding: 18px 12px 40px; }
+  th, td { padding: 8px; }
+}
