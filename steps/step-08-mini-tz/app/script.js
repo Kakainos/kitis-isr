@@ -66,7 +66,7 @@
           '<button type="submit">Войти</button>' +
           '<p class="form-message" role="alert">' + escapeHtml(message) + '</p>' +
         '</form>' +
-        '<p>Нет аккаунта? <a href="../step-06-forms/index.html">Перейти к регистрации</a>.</p>' +
+        '<p>Нет аккаунта? <a href="../../step-06-forms/index.html">Перейти к регистрации</a>.</p>' +
       '</section>';
   }
 
