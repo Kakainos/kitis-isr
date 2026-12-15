@@ -58,7 +58,7 @@ document.getElementById("reg-form").addEventListener("submit", function (event) 
   var users = getUsers();
   var hasErrors = false;
 
-  if (!/^[А-ЯЁ][А-ЯЁа-яё-]+(?:\s+[А-ЯЁ][А-ЯЁа-яё-]+){1,2}$/u.test(fio)) {
+  if (!/^[А-ЯЁа-яё-]+(?:\s+[А-ЯЁа-яё-]+){1,2}$/u.test(fio)) {
     showError("fio", "Введите ФИО кириллицей: 2–3 слова.");
     hasErrors = true;
   }
