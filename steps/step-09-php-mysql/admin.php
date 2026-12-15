@@ -1,32 +1,76 @@
 <?php
 require __DIR__ . '/db.php';
-requireAdmin(); // готово: только роль admin
+requireAdmin();
 
-$msg = '';
+$message = '';
+$statusRu = ['new' => 'новая', 'approved' => 'подтверждена', 'rejected' => 'отклонена'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $id     = (int)($_POST['id'] ?? 0);
+    $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
     $status = $_POST['status'] ?? '';
     $reason = trim($_POST['reason'] ?? '');
 
-    // TODO 1 · проверь: $status ∈ ['approved','rejected']; при rejected причина обязательна.
+    if (!$id || !in_array($status, ['approved', 'rejected'], true)) {
+        $message = 'Некорректный запрос.';
+    } elseif ($status === 'rejected' && $reason === '') {
+        $message = 'Укажите причину отказа.';
+    } else {
+        $pdo->beginTransaction();
 
-    // TODO 2 · если approved — проверь конфликт:
-    //   а) SELECT * FROM bookings WHERE id = ?  (получи room/date/pair заявки)
-    //   б) SELECT id FROM bookings
-    //      WHERE room = ? AND date = ? AND pair = ? AND status = 'approved' AND id <> ?
-    //   в) если нашлась — $msg = 'Аудитория уже занята на эту дату и пару', статус НЕ менять.
+        try {
+            $stmt = $pdo->prepare('SELECT id, room, date, pair, status FROM bookings WHERE id = ? FOR UPDATE');
+            $stmt->execute([$id]);
+            $booking = $stmt->fetch();
 
-    // TODO 3 · UPDATE bookings SET status = ?, reason = ? WHERE id = ?  (prepare + execute!)
-    //          при approved причина = NULL.
+            if (!$booking || $booking['status'] !== 'new') {
+                $message = 'Заявка уже обработана или не найдена.';
+                $pdo->rollBack();
+            } else {
+                $conflict = false;
+
+                if ($status === 'approved') {
+                    $stmt = $pdo->prepare(
+                        "SELECT id FROM bookings
+                         WHERE room = ? AND date = ? AND pair = ?
+                           AND status = 'approved' AND id <> ?
+                         LIMIT 1 FOR UPDATE"
+                    );
+                    $stmt->execute([$booking['room'], $booking['date'], $booking['pair'], $id]);
+                    $conflict = (bool)$stmt->fetch();
+                }
+
+                if ($conflict) {
+                    $message = 'Аудитория ' . $booking['room'] . ' уже занята на ' .
+                        date('d.m', strtotime($booking['date'])) . ', ' . $booking['pair'] . ' пара.';
+                    $pdo->rollBack();
+                } else {
+                    $stmt = $pdo->prepare('UPDATE bookings SET status = ?, reason = ? WHERE id = ? AND status = ?');
+                    $stmt->execute([
+                        $status,
+                        $status === 'rejected' ? $reason : null,
+                        $id,
+                        'new'
+                    ]);
+                    $pdo->commit();
+                    $message = $status === 'approved' ? 'Заявка подтверждена.' : 'Заявка отклонена.';
+                }
+            }
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $error;
+        }
+    }
 }
 
-// TODO 4 · все заявки с авторами:
-//   SELECT b.*, u.fio, u.email FROM bookings b JOIN users u ON u.id = b.user_id
-//   ORDER BY b.created_at DESC
-$bookings = []; // замени на результат SELECT
-
-$STATUS_RU = ['new' => 'новая', 'approved' => 'подтверждена', 'rejected' => 'отклонена'];
+$stmt = $pdo->query(
+    'SELECT b.*, u.fio, u.email
+     FROM bookings b
+     JOIN users u ON u.id = b.user_id
+     ORDER BY b.created_at DESC'
+);
+$bookings = $stmt->fetchAll();
 ?>
 <!doctype html>
 <html lang="ru">
@@ -40,29 +84,47 @@ $STATUS_RU = ['new' => 'новая', 'approved' => 'подтверждена', '
 <main>
 <h1>Все заявки</h1>
 <p><a href="index.php">Мои заявки</a> · <a href="logout.php">Выйти</a></p>
-<p class="err"><?= e($msg) ?></p>
+<p class="message"><?= e($message) ?></p>
 
-<!-- TODO 5 · таблица: автор (fio, email), аудитория, дата, пара, цель, статус, причина + действия.
-     Для заявок со статусом «новая» — две POST-формы:
-       подтвердить: <input type="hidden" name="id" …> <input type="hidden" name="status" value="approved">
-       отклонить:   то же + <input name="reason" placeholder="Причина отказа" required>
-     Все значения через e(). -->
+<?php if (!$bookings): ?>
+  <p>Заявок пока нет.</p>
+<?php else: ?>
+<div class="table-wrap">
 <table>
-  <thead><tr><th>Автор</th><th>Аудитория</th><th>Дата</th><th>Пара</th><th>Цель</th><th>Статус</th><th>Действия</th></tr></thead>
+  <thead><tr><th>Автор</th><th>Аудитория</th><th>Дата</th><th>Пара</th><th>Цель</th><th>Статус</th><th>Причина</th><th>Действия</th></tr></thead>
   <tbody>
-  <?php foreach ($bookings as $b): ?>
+  <?php foreach ($bookings as $booking): ?>
     <tr>
-      <td><?= e($b['fio'] ?? '') ?><br><small><?= e($b['email'] ?? '') ?></small></td>
-      <td><?= e($b['room']) ?></td>
-      <td><?= e($b['date']) ?></td>
-      <td><?= e($b['pair']) ?></td>
-      <td><?= e($b['purpose']) ?></td>
-      <td><?= e($STATUS_RU[$b['status']] ?? $b['status']) ?><?= $b['reason'] ? '<br><small>' . e($b['reason']) . '</small>' : '' ?></td>
-      <td><!-- TODO: формы подтвердить/отклонить для статуса new --></td>
+      <td><?= e($booking['fio']) ?><br><small><?= e($booking['email']) ?></small></td>
+      <td><?= e($booking['room']) ?></td>
+      <td><?= e($booking['date']) ?></td>
+      <td><?= e($booking['pair']) ?></td>
+      <td><?= e($booking['purpose']) ?></td>
+      <td><span class="status status-<?= e($booking['status']) ?>"><?= e($statusRu[$booking['status']] ?? $booking['status']) ?></span></td>
+      <td><?= e($booking['reason'] ?? '') ?></td>
+      <td>
+        <?php if ($booking['status'] === 'new'): ?>
+          <form method="post" class="inline-form">
+            <input type="hidden" name="id" value="<?= e($booking['id']) ?>">
+            <input type="hidden" name="status" value="approved">
+            <button type="submit">Подтвердить</button>
+          </form>
+          <form method="post" class="inline-form">
+            <input type="hidden" name="id" value="<?= e($booking['id']) ?>">
+            <input type="hidden" name="status" value="rejected">
+            <input name="reason" placeholder="Причина отказа" maxlength="255" required>
+            <button type="submit">Отклонить</button>
+          </form>
+        <?php else: ?>
+          <span>Обработана</span>
+        <?php endif; ?>
+      </td>
     </tr>
   <?php endforeach; ?>
   </tbody>
 </table>
+</div>
+<?php endif; ?>
 </main>
 </body>
 </html>
